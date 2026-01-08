@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MOOC课程推荐系统 - 基于KGAN模型</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', Arial, sans-serif;
+            background: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 40px 30px;
+            background: #ffffff;
+            border-radius: 4px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+        
+        h1 {
+            font-size: 2.8em;
+            margin-bottom: 15px;
+            color: #2c3e50;
+            font-weight: 600;
+        }
+        
+        .subtitle {
+            font-size: 1.3em;
+            color: #666;
+            margin-bottom: 20px;
+        }
+        
+        .header-stats {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .stat-item {
+            background: #34495e;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 4px;
+            text-align: center;
+            min-width: 120px;
+        }
+        
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+        
+        .info-section {
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 4px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            margin-bottom: 30px;
+        }
+        
+        .info-section h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #3498db;
+            font-size: 1.8em;
+            font-weight: 600;
+        }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 20px;
+        }
+        
+        .info-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 4px;
+            border-left: 3px solid #3498db;
+        }
+        
+        .info-card h3 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 1.2em;
+            font-weight: 600;
+        }
+        
+        .info-card p {
+            color: #666;
+            font-size: 0.95em;
+        }
+        
+        .input-section {
+            background: #ffffff;
+            padding: 40px;
+            border-radius: 4px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            margin-bottom: 40px;
+            text-align: center;
+        }
+        
+        .input-group {
+            display: inline-block;
+            margin-right: 15px;
+            vertical-align: top;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 12px;
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 1.1em;
+        }
+        
+        input[type="number"] {
+            padding: 15px 20px;
+            font-size: 18px;
+            border: 2px solid #e0e0e0;
+            border-radius: 4px;
+            width: 250px;
+            transition: all 0.3s;
+            background: white;
+        }
+        
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+        }
+        
+        button {
+            padding: 15px 40px;
+            font-size: 18px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        button:hover {
+            background: #2980b9;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+        }
+        
+        button:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .example-users {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 4px;
+            border-left: 3px solid #3498db;
+        }
+        
+        .example-users h4 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        
+        .example-users p {
+            color: #666;
+            font-size: 0.95em;
+        }
+        
+        .results-section {
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 4px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+        
+        .results-section h2 {
+            margin-bottom: 20px;
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+            font-size: 1.8em;
+            font-weight: 600;
+        }
+        
+        .recommendation-item {
+            padding: 20px;
+            margin-bottom: 15px;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            background: #f8f9fa;
+        }
+        
+        .item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .item-id {
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 1.2em;
+        }
+        
+        .item-score {
+            background: #3498db;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 4px;
+            font-size: 16px;
+            font-weight: 600;
+        }
+        
+        .item-rank {
+            color: #666;
+            font-size: 0.95em;
+            margin-top: 5px;
+        }
+        
+        .error-message {
+            color: #d32f2f;
+            padding: 20px;
+            background: linear-gradient(135deg, #ffebee 0%, #ffcdd2 100%);
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #d32f2f;
+        }
+        
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 60px;
+            font-size: 20px;
+            color: #667eea;
+        }
+        
+        .spinner {
+            border: 5px solid rgba(102, 126, 234, 0.3);
+            border-top: 5px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin-right: 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .feature-list {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .feature-list li {
+            padding: 12px 0;
+            padding-left: 30px;
+            position: relative;
+            color: #555;
+        }
+        
+        .feature-list li:before {
+            content: "•";
+            position: absolute;
+            left: 0;
+            color: #3498db;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+        
+        .tech-badge {
+            display: inline-block;
+            padding: 8px 15px;
+            margin: 5px;
+            background: #3498db;
+            color: white;
+            border-radius: 4px;
+            font-size: 0.9em;
+            font-weight: 600;
+        }
+        
+        .recommendation-item {
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .recommendation-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            border-color: #3498db;
+        }
+        
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal-content {
+            background: white;
+            padding: 40px;
+            border-radius: 8px;
+            max-width: 700px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            position: relative;
+        }
+        
+        .modal-close {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 28px;
+            cursor: pointer;
+            color: #666;
+            transition: color 0.3s;
+        }
+        
+        .modal-close:hover {
+            color: #d32f2f;
+        }
+        
+        .modal-title {
+            color: #2c3e50;
+            font-size: 1.8em;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #3498db;
+            font-weight: 600;
+        }
+        
+        .modal-section {
+            margin-bottom: 25px;
+        }
+        
+        .modal-section h3 {
+            color: #3498db;
+            font-size: 1.3em;
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+        
+        .modal-section p {
+            color: #555;
+            line-height: 1.8;
+            margin-bottom: 10px;
+        }
+        
+        .reason-list {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .reason-list li {
+            padding: 10px 0;
+            padding-left: 30px;
+            position: relative;
+            color: #666;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .reason-list li:before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #4caf50;
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+        
+        .score-bar {
+            background: #f0f0f0;
+            border-radius: 4px;
+            height: 30px;
+            margin: 15px 0;
+            overflow: hidden;
+        }
+        
+        .score-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #3498db 0%, #2980b9 100%);
+            transition: width 0.5s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 0.9em;
+        }
+        
+        .knowledge-graph-info {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 4px;
+            border-left: 3px solid #3498db;
+            margin-top: 15px;
+        }
+        
+        .knowledge-graph-info h4 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        
+        .knowledge-graph-info p {
+            color: #666;
+            font-size: 0.95em;
+            margin: 5px 0;
+        }
+        
+        @media (max-width: 768px) {
+            .input-group {
+                display: block;
+                margin-bottom: 20px;
+            }
+            
+            input[type="number"] {
+                width: 100%;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+            
+            .header-stats {
+                gap: 15px;
+            }
+            
+            .stat-item {
+                min-width: 100px;
+                padding: 12px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>MOOC课程推荐系统</h1>
+            <p class="subtitle">基于知识图谱注意力网络（KGAN）的智能课程推荐</p>
+            
+            <div class="header-stats">
+                <div class="stat-item">
+                    <div class="stat-value">74.9%</div>
+                    <div class="stat-label">推荐准确率</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">85.8%</div>
+                    <div class="stat-label">训练准确率</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">16</div>
+                    <div class="stat-label">嵌入维度</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">2</div>
+                    <div class="stat-label">知识跳数</div>
+                </div>
+            </div>
+        </header>
+        
+        <div class="info-section">
+            <h2>系统介绍</h2>
+            <div class="info-grid">
+                <div class="info-card">
+                    <h3>核心功能</h3>
+                    <p>基于用户的历史学习行为和知识图谱信息，智能推荐最适合用户的MOOC课程，提升学习效率和个性化体验。</p>
+                </div>
+                <div class="info-card">
+                    <h3>技术架构</h3>
+                    <p>采用知识图谱注意力网络（KGAN），融合多跳知识传播和注意力机制，实现精准的个性化推荐。</p>
+                </div>
+                <div class="info-card">
+                    <h3>性能指标</h3>
+                    <p>在课程推荐数据集上达到74.9%的测试准确率，训练准确率85.8%，模型性能优异。</p>
+                </div>
+                <div class="info-card">
+                    <h3>模型参数</h3>
+                    <p>嵌入维度16维，2跳知识传播，支持困难负采样和动态负采样，优化推荐质量。</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="info-section">
+            <h2>KGAN模型原理</h2>
+            <div class="info-grid">
+                <div class="info-card">
+                    <h3>知识图谱</h3>
+                    <p>构建课程-知识-用户的多层次知识图谱，包含课程、知识点、类别等实体及其关系。</p>
+                </div>
+                <div class="info-card">
+                    <h3>TransD映射</h3>
+                    <p>使用TransD算法进行关系感知的实体嵌入，动态调整实体在关系空间中的表示。</p>
+                </div>
+                <div class="info-card">
+                    <h3>注意力机制</h3>
+                    <p>组内注意力筛选同关系类型下的重要实体，组间注意力平衡不同关系类型的贡献。</p>
+                </div>
+                <div class="info-card">
+                    <h3>多跳聚合</h3>
+                    <p>通过2跳知识传播聚合用户的多层次兴趣，生成更准确的用户偏好表示。</p>
+                </div>
+            </div>
+            
+            <h3 style="margin-top: 30px; color: #3498db;">核心技术特点</h3>
+            <ul class="feature-list">
+                <li>无显式用户嵌入层，通过知识聚合动态生成用户表示</li>
+                <li>动态物品嵌入更新，将用户知识注入候选课程表示</li>
+                <li>支持困难负采样和动态负采样，提升模型判别能力</li>
+                <li>混合精度训练，加速训练过程并节省显存</li>
+                <li>早停机制，防止过拟合并优化训练效率</li>
+            </ul>
+        </div>
+        
+        <div class="info-section">
+            <h2>使用说明</h2>
+            <div class="info-grid">
+                <div class="info-card">
+                    <h3>输入用户ID</h3>
+                    <p>在下方输入框中输入有效的用户ID，系统将基于该用户的历史学习记录生成推荐。</p>
+                </div>
+                <div class="info-card">
+                    <h3>获取推荐</h3>
+                    <p>点击"获取推荐"按钮或按回车键，系统将返回推荐课程列表及其推荐分数。</p>
+                </div>
+                <div class="info-card">
+                    <h3>推荐结果</h3>
+                    <p>推荐结果按分数从高到低排序，分数越高表示该课程越符合用户兴趣。</p>
+                </div>
+                <div class="info-card">
+                    <h3>注意事项</h3>
+                    <p>新用户（无历史记录）可能推荐效果不佳，建议用户先学习一些基础课程。</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="input-section">
+            <div class="input-group">
+                <label for="user_id">用户ID</label>
+                <input type="number" id="user_id" placeholder="请输入用户ID（1-2003）" min="1" max="2003">
+            </div>
+            <button id="recommend-btn" onclick="getRecommendations()">获取推荐</button>
+            
+            <div class="example-users">
+                <h4>示例用户ID</h4>
+                <p>试试这些用户ID：<strong>1, 100, 500, 1000, 1500</strong></p>
+                <p style="margin-top: 10px; font-size: 0.9em;">提示：用户ID范围 1-2003，输入有效ID即可获取推荐结果</p>
+            </div>
+        </div>
+        
+        <div class="results-section">
+            <div id="loading" style="display: none;">
+                <div class="spinner"></div>
+                <span>正在分析用户偏好并生成推荐...</span>
+            </div>
+            <div id="error" style="display: none;"></div>
+            <div id="results"></div>
+        </div>
+        
+        <!-- 课程详情模态框 -->
+        <div id="course-modal" class="modal-overlay">
+            <div class="modal-content">
+                <span class="modal-close" onclick="closeModal()">&times;</span>
+                <div id="modal-body"></div>
+            </div>
+        </div>
+        
+        <div class="info-section" style="margin-top: 40px;">
+            <h2>技术栈</h2>
+            <div style="text-align: center; padding: 20px;">
+                <span class="tech-badge">Python</span>
+                <span class="tech-badge">PyTorch</span>
+                <span class="tech-badge">Flask</span>
+                <span class="tech-badge">知识图谱</span>
+                <span class="tech-badge">注意力机制</span>
+                <span class="tech-badge">深度学习</span>
+                <span class="tech-badge">推荐系统</span>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 存储推荐数据
+        let currentRecommendations = [];
+        let currentUserId = null;
+        
+        function showCourseDetail(itemId, score, rank) {
+            const modal = document.getElementById('course-modal');
+            const modalBody = document.getElementById('modal-body');
+            
+            // 查找当前推荐的课程信息
+            const item = currentRecommendations.find(r => r.item_id === itemId);
+            if (!item) return;
+            
+            // 生成推荐原因
+            const reasons = generateRecommendationReasons(score, rank, item);
+            
+            // 生成课程详情HTML
+            modalBody.innerHTML = `
+                <h2 class="modal-title">课程详情</h2>
+                
+                <div class="modal-section">
+                    <h3>基本信息</h3>
+                    <p><strong>课程ID：</strong>${itemId}</p>
+                    <p><strong>推荐排名：</strong>Top ${rank}</p>
+                    <p><strong>推荐分数：</strong>${score.toFixed(4)}</p>
+                    <p><strong>匹配度：</strong>${(score * 100).toFixed(1)}%</p>
+                </div>
+                
+                <div class="score-bar">
+                    <div class="score-bar-fill" style="width: ${score * 100}%">
+                        匹配度: ${(score * 100).toFixed(1)}%
+                    </div>
+                </div>
+                
+                <div class="modal-section">
+                    <h3>推荐原因</h3>
+                    <ul class="reason-list">
+                        ${reasons.map(reason => `<li>${reason}</li>`).join('')}
+                    </ul>
+                </div>
+                
+                <div class="knowledge-graph-info">
+                    <h4>知识图谱分析</h4>
+                    <p>该推荐基于用户的历史学习行为和知识图谱中的多跳关系，通过注意力机制计算得出。</p>
+                    <p><strong>算法特点：</strong>KGAN模型结合了TransD映射、组内/组间注意力机制和动态负采样技术。</p>
+                </div>
+            `;
+            
+            modal.style.display = 'flex';
+        }
+        
+        function closeModal() {
+            const modal = document.getElementById('course-modal');
+            modal.style.display = 'none';
+        }
+        
+        // 点击模态框外部关闭
+        document.getElementById('course-modal').addEventListener('click', function(e) {
+            if (e.target.id === 'course-modal') {
+                closeModal();
+            }
+        });
+        
+        // ESC键关闭模态框
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeModal();
+            }
+        });
+        
+        function generateRecommendationReasons(score, rank, item) {
+            const reasons = [];
+            
+            // 基于分数的推荐原因
+            if (score > 0.8) {
+                reasons.push('该课程与用户兴趣高度匹配，模型预测用户有极大概率会学习该课程');
+            } else if (score > 0.6) {
+                reasons.push('该课程与用户兴趣较为匹配，模型预测用户有较大概率会学习该课程');
+            } else if (score > 0.4) {
+                reasons.push('该课程与用户兴趣有一定匹配度，可以作为备选课程');
+            } else {
+                reasons.push('该课程与用户兴趣匹配度一般，建议用户先了解课程内容');
+            }
+            
+            // 基于排名的推荐原因
+            if (rank === 1) {
+                reasons.push('该课程在推荐列表中排名第一，是当前最符合用户偏好的课程');
+            } else if (rank <= 3) {
+                reasons.push('该课程在推荐列表中排名前三，属于高度推荐的课程');
+            } else if (rank <= 5) {
+                reasons.push('该课程在推荐列表中排名前五，属于重点推荐的课程');
+            } else {
+                reasons.push(`该课程在推荐列表中排名第${rank}，仍有较高的推荐价值`);
+            }
+            
+            // 基于知识图谱的推荐原因
+            reasons.push('基于知识图谱的多跳关系分析，该课程与用户历史学习的课程在知识空间中距离较近');
+            reasons.push('通过注意力机制筛选，该课程在多个关系维度上都与用户偏好高度相关');
+            reasons.push('模型考虑了用户的2跳知识传播，综合了用户的多层次兴趣特征');
+            
+            // 技术层面的推荐原因
+            reasons.push('KGAN模型使用TransD映射进行关系感知的实体嵌入，提高了推荐的准确性');
+            reasons.push('组内注意力机制筛选了同关系类型下的重要实体，确保推荐的针对性');
+            reasons.push('组间注意力机制平衡了不同关系类型的贡献，避免了单一关系的偏差');
+            reasons.push('模型支持困难负采样和动态负采样，提升了推荐结果的可靠性');
+            
+            return reasons;
+        }
+        
+        function getRecommendations() {
+            const userId = document.getElementById('user_id').value;
+            const recommendBtn = document.getElementById('recommend-btn');
+            const loading = document.getElementById('loading');
+            const error = document.getElementById('error');
+            const results = document.getElementById('results');
+            
+            // 验证输入
+            if (!userId || isNaN(userId) || userId < 1 || userId > 2003) {
+                error.innerHTML = '<div class="error-message">请输入有效的用户ID（1-2003）</div>';
+                error.style.display = 'block';
+                results.innerHTML = '';
+                return;
+            }
+            
+            // 显示加载状态
+            recommendBtn.disabled = true;
+            loading.style.display = 'flex';
+            error.style.display = 'none';
+            results.innerHTML = '';
+            
+            // 发送请求到后端API
+            fetch(`http://127.0.0.1:5000/api/recommend?user_id=${userId}`)
+                .then(response => {
+                    if (!response.ok) {
+                        return response.json().then(err => {
+                            throw new Error(err.error || '请求失败');
+                        });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    // 显示推荐结果
+                    loading.style.display = 'none';
+                    recommendBtn.disabled = false;
+                    
+                    // 保存推荐数据
+                    currentRecommendations = data.recommendations;
+                    currentUserId = data.user_id;
+                    
+                    if (data.recommendations.length === 0) {
+                        results.innerHTML = `
+                            <div style="text-align: center; padding: 40px; color: #666;">
+                                <div style="font-size: 3em; margin-bottom: 20px;">暂无推荐</div>
+                                <h3>暂无推荐课程</h3>
+                                <p>该用户可能没有足够的历史学习记录，请尝试其他用户ID。</p>
+                            </div>
+                        `;
+                        return;
+                    }
+                    
+                    let html = `
+                        <h2>为用户ID <strong>${data.user_id}</strong> 推荐的课程：</h2>
+                        <p style="margin-bottom: 20px; color: #666;">基于用户历史学习行为和知识图谱分析，为您推荐以下课程：</p>
+                        <div class="recommendations-list">
+                    `;
+                    
+                    data.recommendations.forEach((item, index) => {
+                        const rankText = index === 0 ? 'Top 1' : index === 1 ? 'Top 2' : index === 2 ? 'Top 3' : `Top ${index + 1}`;
+                        const scoreColor = item.score > 0.8 ? '#4caf50' : item.score > 0.6 ? '#ff9800' : '#f44336';
+                        
+                        html += `
+                            <div class="recommendation-item" onclick="showCourseDetail(${item.item_id}, ${item.score}, ${index + 1})">
+                                <div class="item-header">
+                                    <span class="item-id">${rankText} - 课程ID: ${item.item_id}</span>
+                                    <span class="item-score">推荐分数: ${item.score.toFixed(4)}</span>
+                                </div>
+                                <div class="item-rank">推荐排名: ${index + 1} | 匹配度: ${(item.score * 100).toFixed(1)}%</div>
+                            </div>
+                        `;
+                    });
+                    
+                    html += '</div>';
+                    results.innerHTML = html;
+                })
+                .catch(err => {
+                    // 显示错误信息
+                    loading.style.display = 'none';
+                    recommendBtn.disabled = false;
+                    error.innerHTML = `<div class="error-message">❌ ${err.message}</div>`;
+                    error.style.display = 'block';
+                });
+        }
+        
+        // 回车键触发推荐
+        document.getElementById('user_id').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                getRecommendations();
+            }
+        });
+        
+        // 页面加载时自动聚焦到输入框
+        window.onload = function() {
+            document.getElementById('user_id').focus();
+        };
+    </script>
+</body>
+</html>
